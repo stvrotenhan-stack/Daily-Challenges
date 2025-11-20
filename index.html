@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meine Bereicherungs-Challenges</title>
+    <!-- Tailwind CSS laden für modernes, responsives Design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Konfigurieren der Hauptschriftart */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb; /* Heller Hintergrund */
+        }
+        /* Custom Scrollbar für besseres Aussehen */
+        .challenge-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .challenge-container::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1; /* Grau */
+            border-radius: 4px;
+        }
+        .challenge-container::-webkit-scrollbar-track {
+            background-color: #f1f5f9; /* Sehr helles Grau */
+        }
+        /* Spinner-Style für das Laden der Gemini Challenge */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ffffff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="min-h-screen flex items-center justify-center p-4">
+        <div id="challenge-container" class="challenge-container bg-white shadow-2xl rounded-xl w-full max-w-xl p-8 transition-all duration-500 transform hover:scale-[1.01]">
+            
+            <!-- Header/Titel der Anwendung -->
+            <header class="mb-6 border-b pb-4 border-gray-200">
+                <h1 class="text-3xl font-extrabold text-blue-700 tracking-tight">
+                    <span id="challenge-type"></span> Challenge
+                </h1>
+                <p class="text-gray-500 mt-1">Ein kleiner Schritt aus der Komfortzone.</p>
+            </header>
+
+            <!-- Challenge Inhalt -->
+            <main>
+                <div class="mb-6">
+                    <span id="challenge-duration" class="inline-block bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
+                        Dauer: <span id="duration-text"></span>
+                    </span>
+                </div>
+
+                <!-- Challenge Titel -->
+                <h2 id="challenge-title" class="text-2xl md:text-3xl font-bold text-gray-900 mb-4 leading-snug">
+                    Die Challenge lädt...
+                </h2>
+
+                <!-- Motivation/Nutzen-Erklärung -->
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded-lg mb-6 shadow-inner">
+                    <p class="font-semibold text-blue-700 mb-1">Warum das cool ist (Theoretischer Nutzen):</p>
+                    <p id="challenge-motivation" class="text-sm text-blue-800">
+                        Wird geladen...
+                    </p>
+                </div>
+
+                <!-- Anweisung -->
+                <div class="space-y-4">
+                    <p class="text-xl font-semibold text-gray-700">Ihre Anweisung für heute:</p>
+                    <p id="challenge-instruction" class="text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-lg border">
+                        Bitte warten Sie, während die Challenge geladen wird.
+                    </p>
+                </div>
+                
+                <!-- Disclaimer / Hinweis -->
+                <div id="disclaimer" class="mt-8 text-xs text-gray-400 border-t pt-4">
+                    <p>
+                        * Hinweis: Die Informationen sind nur zu Motivationszwecken gedacht. Bitte beachten Sie stets Ihren Gesundheitszustand und holen Sie bei Unsicherheiten ärztlichen Rat ein.
+                    </p>
+                </div>
+            </main>
+
+            <!-- Fußzeile und Buttons -->
+            <footer class="mt-8 pt-4 border-t border-gray-200 flex flex-col items-center">
+                <!-- Standard Challenge Button -->
+                <button id="refresh-button" class="px-6 py-2 bg-blue-600 text-white font-semibold rounded-full shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition duration-150 mb-6">
+                    Challenge anzeigen
+                </button>
+                
+                <!-- Gemini LLM Feature Sektion -->
+                <div class="mt-4 pt-4 border-t border-gray-200 w-full">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-4 text-center">
+                        Ihre persönliche ✨ Challenge-Generierung
+                    </h3>
+                    <div class="flex flex-col space-y-3">
+                        <input type="text" id="challenge-theme-input" placeholder="Geben Sie ein Thema ein (z.B. Kreativität, Achtsamkeit, Wissenschaft)" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-green-500 focus:border-green-500 transition duration-150">
+                        <button id="generate-button" class="px-6 py-3 bg-green-600 text-white font-semibold rounded-full shadow-lg hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-300 transition duration-150 flex items-center justify-center disabled:opacity-50">
+                            <span id="generate-button-text">✨ Neue Challenge generieren (5 Min. Max.)</span>
+                            <div id="loading-spinner" class="hidden ml-2 spinner"></div>
+                        </button>
+                    </div>
+                    <p id="error-message" class="text-sm text-red-500 mt-2 hidden text-center">
+                        Fehler beim Generieren der Challenge. Bitte versuchen Sie es erneut.
+                    </p>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        // Setup der Challenge-Daten
+        // In dieser Liste können Sie alle Ihre Challenges hinzufügen.
+        const challenges = [
+            {
+                id: 1,
+                type: "Täglich",
+                title: "Eine Dosis Chili täglich",
+                motivation: "Das in Chili enthaltene Capsaicin kann die Endorphin-Produktion anregen und wirkt zudem leicht schmerzlindernd. Es kann auch den Stoffwechsel ankurbeln und die Stimmung heben.",
+                instruction: "Niemand erwartet, dass du die schärfsten Chilis der Welt vertilgst. Versuche einfach mal das Chilipulver aus deiner Küche. Zum Beispiel als 'Chili-Wasser'. Einfach eine kleine Dosis hinein und gut umrühren. Gib bei Bedarf etwas nach, bis es eine gut erträgliche Schärfe hat. Fünf Minuten bewusste Schärfe pro Tag reichen.",
+                duration: "5 Min. pro Tag",
+                frequency: "Daily"
+            },
+            {
+                id: 2,
+                type: "Wöchentlich",
+                title: "3 neue Gewürze riechen und benennen",
+                motivation: "Das Riechzentrum ist eng mit dem Gedächtnis und den Emotionen verbunden. Das bewusste Wahrnehmen und Benennen von Gerüchen stärkt Ihre olfaktorische Achtsamkeit und kann zu neuronaler Plastizität beitragen.",
+                instruction: "Gehen Sie in Ihre Küche. Schließen Sie die Augen und wählen Sie drei Gewürze, die Sie selten verwenden. Nehmen Sie sich jeweils 30 Sekunden Zeit, um bewusst daran zu riechen. Versuchen Sie, die einzelnen Komponenten des Geruchs zu zerlegen und zu benennen. (Total 1.5 Min)",
+                duration: "2 Min. (einmalig)",
+                frequency: "Weekly"
+            },
+            {
+                id: 3,
+                type: "Täglich",
+                title: "Die 'Eine-Farbe-Suche'",
+                motivation: "Dieses Training schärft Ihre visuelle Wahrnehmung, bricht die Routine des 'Gewohnten' Sehens und fördert die Achtsamkeit. Es lenkt den Fokus von inneren Monologen auf die äußere Welt.",
+                instruction: "Wählen Sie eine seltene Farbe (z.B. Türkis, Violett, Senfgelb). Bevor Sie morgens das Haus verlassen, suchen Sie bewusst nach mindestens drei Objekten in dieser Farbe. Machen Sie dasselbe, wenn Sie abends nach Hause kommen. (Total 2 Min)",
+                duration: "2 Min. pro Tag",
+                frequency: "Daily"
+            },
+            {
+                id: 4,
+                type: "Wöchentlich",
+                title: "Stille Musik-Meditation",
+                motivation: "Das bewusste Hören klassischer Musik oder komplexer Instrumentalstücke ohne Ablenkung steigert nachweislich die Konzentration und kann die emotionale Verarbeitung fördern.",
+                instruction: "Wählen Sie ein Instrumentalstück, das Sie nicht kennen (mindestens 5 Minuten lang). Setzen Sie sich bequem hin, schließen Sie die Augen und konzentrieren Sie sich nur auf die Musik. Versuchen Sie, kein Wort an die Musik zu heften, sondern nur die Töne und Melodien wahrzunehmen. (Total 5 Min)",
+                duration: "5 Min. (einmalig)",
+                frequency: "Weekly"
+            }
+        ];
+
+        // API Konfiguration für Gemini
+        const API_KEY = ""; // Bleibt leer, wird vom System bereitgestellt
+        const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+
+        // Referenzen zu den DOM-Elementen
+        const challengeTypeEl = document.getElementById('challenge-type');
+        const challengeTitleEl = document.getElementById('challenge-title');
+        const challengeMotivationEl = document.getElementById('challenge-motivation');
+        const challengeInstructionEl = document.getElementById('challenge-instruction');
+        const durationTextEl = document.getElementById('duration-text');
+        const refreshButton = document.getElementById('refresh-button');
+        const generateButton = document.getElementById('generate-button');
+        const themeInput = document.getElementById('challenge-theme-input');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const errorMessageEl = document.getElementById('error-message');
+
+        // Konstanten für die Speicherung im localStorage
+        const LAST_DAILY_ID_KEY = 'lastDailyChallengeId';
+        const LAST_WEEKLY_ID_KEY = 'lastWeeklyChallengeId';
+        const LAST_DAILY_DATE_KEY = 'lastDailyChallengeDate';
+        const LAST_WEEKLY_DATE_KEY = 'lastWeeklyChallengeDate';
+        
+        // --- Gemini API Funktionen ---
+
+        // Utility für exponentiellen Backoff bei fehlgeschlagenen Anfragen
+        async function fetchWithBackoff(url, options, maxRetries = 5, delay = 1000) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return response;
+                    } else if (response.status === 429 && i < maxRetries - 1) {
+                        // Zu viele Anfragen (Rate Limit), mit exponentiellem Backoff erneut versuchen
+                        await new Promise(resolve => setTimeout(resolve, delay * (2 ** i) + Math.random() * 1000));
+                    } else {
+                        throw new Error(`API call failed with status: ${response.status}`);
+                    }
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    // Bei Netzwerkfehlern oder anderen Problemen erneut versuchen
+                    await new Promise(resolve => setTimeout(resolve, delay * (2 ** i) + Math.random() * 1000));
+                }
+            }
+        }
+
+        async function generateChallenge(theme) {
+            errorMessageEl.classList.add('hidden');
+            generateButton.disabled = true;
+            loadingSpinner.classList.remove('hidden');
+            document.getElementById('generate-button-text').textContent = 'Wird generiert...';
+
+            const userQuery = `Erstelle eine neue tägliche Challenge zum Thema "${theme}". Sie muss eine maximale Dauer von 5 Minuten haben und zur Steigerung der Achtsamkeit, Neugier oder Bereicherung dienen.`;
+
+            const systemPrompt = "Sie sind ein kreativer Coach, der kleine, bereichernde Herausforderungen (Challenges) für den Alltag erstellt. Die Challenges müssen schnell (maximal 5 Minuten) und einfach umzusetzen sein. Geben Sie die Antwort ausschließlich als deutsches JSON-Objekt zurück, das die Felder 'title' (Titel), 'motivation' (kurzer theoretischer Nutzen) und 'instruction' (klare Anweisung) enthält.";
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            "title": { "type": "STRING", "description": "Kurzer, prägnanter Titel der Challenge." },
+                            "motivation": { "type": "STRING", "description": "Kurze Erklärung des theoretischen Nutzens (ca. 1-2 Sätze)." },
+                            "instruction": { "type": "STRING", "description": "Klare, einfache Anweisung zur Durchführung (max. 5 Minuten)." }
+                        },
+                        "propertyOrdering": ["title", "motivation", "instruction"]
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithBackoff(GEMINI_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                const candidate = result.candidates?.[0];
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const jsonString = candidate.content.parts[0].text;
+                    const generatedChallenge = JSON.parse(jsonString);
+
+                    // Zeige die generierte Challenge an
+                    displayGeneratedChallenge(generatedChallenge);
+                } else {
+                    console.error("Gemini Response Error:", result);
+                    errorMessageEl.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                errorMessageEl.classList.remove('hidden');
+            } finally {
+                loadingSpinner.classList.add('hidden');
+                generateButton.disabled = false;
+                document.getElementById('generate-button-text').textContent = '✨ Neue Challenge generieren (5 Min. Max.)';
+            }
+        }
+
+        // Funktion zur Anzeige der vom LLM generierten Challenge
+        function displayGeneratedChallenge(data) {
+            challengeTypeEl.textContent = "Generiert";
+            challengeTitleEl.textContent = data.title;
+            challengeMotivationEl.textContent = data.motivation;
+            challengeInstructionEl.textContent = data.instruction;
+            durationTextEl.textContent = "max. 5 Min. (individuell)";
+            
+            // Setze den Disclaimer für generierte Inhalte
+            document.getElementById('disclaimer').innerHTML = `
+                <p class="text-xs text-red-500 font-semibold mb-1">
+                    * ACHTUNG: Dies ist eine KI-generierte Challenge. Bitte nutzen Sie Ihren ärztlichen Sachverstand zur Risikoeinschätzung.
+                </p>
+                <p class="text-xs text-gray-400">
+                    Die Informationen sind nur zu Motivationszwecken gedacht. Bitte beachten Sie stets Ihren Gesundheitszustand und holen Sie bei Unsicherheiten ärztlichen Rat ein.
+                </p>
+            `;
+        }
+
+
+        // --- Bestehende Challenge Logik ---
+
+        // Helferfunktion, um zu prüfen, ob der Tag/die Woche gewechselt hat
+        function hasDateChanged(lastDateKey, frequency) {
+            const lastDateString = localStorage.getItem(lastDateKey);
+            if (!lastDateString) return true;
+
+            const lastDate = new Date(lastDateString);
+            const now = new Date();
+
+            if (frequency === 'Daily') {
+                // Prüfen, ob der Tag gewechselt hat (unabhängig von der Uhrzeit)
+                return lastDate.toDateString() !== now.toDateString();
+            } else if (frequency === 'Weekly') {
+                // Prüfen, ob die Kalenderwoche gewechselt hat (Montag ist Beginn der Woche)
+                const isNewWeek = (now.getFullYear() > lastDate.getFullYear()) || 
+                                  (now.getMonth() > lastDate.getMonth()) || 
+                                  (now.getDate() - lastDate.getDate() >= 7) ||
+                                  (now.getDay() === 1 && lastDate.getDay() !== 1); // Montag = neuer Wochenstart
+
+                return isNewWeek;
+            }
+            return true;
+        }
+
+        // Hauptfunktion zur Anzeige der Challenge
+        function displayChallenge(frequency) {
+            // Setze Disclaimer auf Standard zurück
+            document.getElementById('disclaimer').innerHTML = `
+                <p>
+                    * Hinweis: Die Informationen sind nur zu Motivationszwecken gedacht. Bitte beachten Sie stets Ihren Gesundheitszustand und holen Sie bei Unsicherheiten ärztlichen Rat ein.
+                </p>
+            `;
+            
+            // Filtern der Challenges nach Typ
+            const availableChallenges = challenges.filter(c => c.frequency === frequency);
+            if (availableChallenges.length === 0) return;
+
+            let lastIdKey = frequency === 'Daily' ? LAST_DAILY_ID_KEY : LAST_WEEKLY_ID_KEY;
+            let lastDateKey = frequency === 'Daily' ? LAST_DAILY_DATE_KEY : LAST_WEEKLY_DATE_KEY;
+            
+            const hasToChange = hasDateChanged(lastDateKey, frequency);
+
+            let currentChallengeId = parseInt(localStorage.getItem(lastIdKey)) || 0;
+            let nextChallenge;
+
+            if (hasToChange) {
+                // Nächste Challenge auswählen
+                const lastIndex = availableChallenges.findIndex(c => c.id === currentChallengeId);
+                const nextIndex = (lastIndex + 1) % availableChallenges.length;
+                nextChallenge = availableChallenges[nextIndex];
+
+                // Neue Challenge speichern
+                localStorage.setItem(lastIdKey, nextChallenge.id);
+                localStorage.setItem(lastDateKey, new Date().toISOString());
+
+            } else {
+                // Bestehende Challenge erneut laden
+                nextChallenge = availableChallenges.find(c => c.id === currentChallengeId);
+                // Fallback, falls ID nicht gefunden wird (sollte nicht passieren)
+                if (!nextChallenge) {
+                    nextChallenge = availableChallenges[0];
+                    localStorage.setItem(lastIdKey, nextChallenge.id);
+                    localStorage.setItem(lastDateKey, new Date().toISOString());
+                }
+            }
+            
+            // UI aktualisieren
+            challengeTypeEl.textContent = nextChallenge.type;
+            challengeTitleEl.textContent = nextChallenge.title;
+            challengeMotivationEl.textContent = nextChallenge.motivation;
+            challengeInstructionEl.textContent = nextChallenge.instruction;
+            durationTextEl.textContent = nextChallenge.duration;
+            
+            // Button-Text aktualisieren
+            refreshButton.textContent = `Nächste ${frequency === 'Daily' ? 'Tages-Challenge' : 'Wochen-Challenge'}`;
+        }
+        
+        // Funktion zum Bestimmen, welche Challenge angezeigt werden soll (täglich vs. wöchentlich)
+        function determineChallengeTypeAndDisplay() {
+            const today = new Date();
+            // Wir verwenden Montag (Tag 1) als Start für die Wochen-Challenge
+            if (today.getDay() === 1 || !localStorage.getItem(LAST_WEEKLY_DATE_KEY) || hasDateChanged(LAST_WEEKLY_DATE_KEY, 'Weekly')) {
+                // Zeige Wochen-Challenge, wenn Montag ist oder der Wochenwechsel ansteht
+                displayChallenge('Weekly');
+                refreshButton.onclick = () => {
+                    // Nach der ersten Wochen-Challenge, soll man die Tages-Challenge sehen können
+                    displayChallenge('Daily');
+                    refreshButton.onclick = () => displayChallenge('Daily'); // Weitere Klicks zeigen nur Tages-Challenges
+                };
+            } else {
+                // Zeige Tages-Challenge an
+                displayChallenge('Daily');
+                refreshButton.onclick = () => displayChallenge('Daily'); // Weitere Klicks zeigen nur Tages-Challenges
+            }
+
+            // Sicherstellen, dass der Button bei jedem Klick die Tages-Challenge anzeigt, falls wir nicht im Wochen-Reset-Modus sind
+            if (refreshButton.onclick.toString().indexOf('Weekly') === -1) {
+                refreshButton.onclick = () => displayChallenge('Daily');
+            }
+        }
+
+        // Event Listener für die LLM-Generierung
+        generateButton.addEventListener('click', () => {
+            const theme = themeInput.value.trim();
+            if (theme) {
+                generateChallenge(theme);
+            } else {
+                alert("Bitte geben Sie ein Thema für die Challenge ein!");
+                themeInput.focus();
+            }
+        });
+
+        themeInput.addEventListener('input', () => {
+            generateButton.disabled = themeInput.value.trim() === '';
+        });
+
+        // Lade die erste Challenge beim Start
+        window.onload = () => {
+            determineChallengeTypeAndDisplay();
+            // Initialer Check für den Generieren-Button
+            generateButton.disabled = themeInput.value.trim() === ''; 
+        };
+
+    </script>
+</body>
+</html>
